@@ -8,7 +8,8 @@
     "secrypt": "src/index.js"
   },
   "scripts": {
-    "lint": "oxlint && tsc",
+    "format": "oxfmt && oxlint --fix",
+    "lint": "oxfmt --check && oxlint && tsc",
     "test": "vitest run src",
     "test:e2e": "vitest run e2e",
     "test:full": "npm test && npm run lint && npm run test:e2e",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@megahertz/oxconfig": "^1.0.3",
     "@types/node": "^18.19.37",
+    "oxfmt": "^0.79.0",
     "oxlint": "^1.95.0",
     "typescript": "^5.4.5",
     "vitest": "^1.6.0"

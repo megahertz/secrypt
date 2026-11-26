@@ -108,7 +108,7 @@ async function commandEncrypt(config) {
   }
 
   if (encryptedCount > 0) {
-    await writeRevision(config, await readRevision(config) + 1);
+    await writeRevision(config, (await readRevision(config)) + 1);
   }
 
   if (encryptedCount === 0) {
@@ -123,9 +123,7 @@ async function commandEncrypt(config) {
 
 async function commandInit(config) {
   const environment = config.environment === 'all' ? 'dev' : config.environment;
-  const {
-    configPath, keyFile, keys, messages, prefix,
-  } = config;
+  const { configPath, keyFile, keys, messages, prefix } = config;
   await runHook('preInit', config);
 
   if (configPath) {
@@ -148,8 +146,9 @@ async function commandInit(config) {
 
   if (!fs.existsSync(keyFile)) {
     await writeKeyFile(keyFile, {
-      [environment]: keys[environment]
-      || crypto.randomBytes(32).toString('base64url').replace(/\W/g, ''),
+      [environment]:
+        keys[environment] ||
+        crypto.randomBytes(32).toString('base64url').replace(/\W/g, ''),
     });
   }
 
@@ -167,29 +166,31 @@ async function commandInit(config) {
 }
 
 async function commandHelp() {
-  logInfo([
-    'Usage: secrypt COMMAND [options]',
-    '',
-    'Commands:',
-    '  encrypt [--force] [...ONLY_THESE_FILES]',
-    '  decrypt [...ONLY_THESE_FILES]',
-    '  init',
-    '  keys-regenerate',
-    '  keys-set',
-    '  revision-check [--decrypt if old] [--code process exit code]',
-    '',
-    'Common options:',
-    '  -c, --config PATH      Config file path (default: secrypt.config.*)',
-    '  -e, --environment ENV  Environment name (default: dev)',
-    '  -p, --prefix PATH      Change current working directory',
-    '',
-    'Environment variables:',
-    '  SECRYPT_KEY        Set the key for the current env',
-    '  SECRYPT_KEY_{ENV}  Set the key for the specified env (uppercased)',
-    '  SECRYPT_KEYS       Set the keys, the same format as in secrypt.keys',
-    '  SECRYPT_PREFIX     Set working directory path',
-    '  NODE_ENV           Set the current env name',
-  ].join('\n'));
+  logInfo(
+    [
+      'Usage: secrypt COMMAND [options]',
+      '',
+      'Commands:',
+      '  encrypt [--force] [...ONLY_THESE_FILES]',
+      '  decrypt [...ONLY_THESE_FILES]',
+      '  init',
+      '  keys-regenerate',
+      '  keys-set',
+      '  revision-check [--decrypt if old] [--code process exit code]',
+      '',
+      'Common options:',
+      '  -c, --config PATH      Config file path (default: secrypt.config.*)',
+      '  -e, --environment ENV  Environment name (default: dev)',
+      '  -p, --prefix PATH      Change current working directory',
+      '',
+      'Environment variables:',
+      '  SECRYPT_KEY        Set the key for the current env',
+      '  SECRYPT_KEY_{ENV}  Set the key for the specified env (uppercased)',
+      '  SECRYPT_KEYS       Set the keys, the same format as in secrypt.keys',
+      '  SECRYPT_PREFIX     Set working directory path',
+      '  NODE_ENV           Set the current env name',
+    ].join('\n'),
+  );
 }
 
 async function commandKeysRegenerate(config) {
@@ -316,8 +317,8 @@ async function isRevisionActual(config) {
  * @return {string}
  */
 function findUp(fileNames, cwd) {
-  const containsAny = (dirPath) => fileNames
-    .some((fileName) => fs.existsSync(path.join(dirPath, fileName)));
+  const containsAny = (dirPath) =>
+    fileNames.some((fileName) => fs.existsSync(path.join(dirPath, fileName)));
 
   let currentPath = cwd;
   while (true) {
@@ -363,22 +364,23 @@ async function getConfig({
 
   const environment = cli.environment || env.NODE_ENV || 'all';
 
-  const prefix = (cli.prefix ? path.resolve(cwd, cli.prefix) : null)
-    || (env.SECRYPT_PREFIX ? path.join(cwd, env.SECRYPT_PREFIX) : null)
-    || findUp(['secrypt.keys'], cwd)
-    || findUp(CONFIG_FILES, cwd)
-    || cwd;
+  const prefix =
+    (cli.prefix ? path.resolve(cwd, cli.prefix) : null) ||
+    (env.SECRYPT_PREFIX ? path.join(cwd, env.SECRYPT_PREFIX) : null) ||
+    findUp(['secrypt.keys'], cwd) ||
+    findUp(CONFIG_FILES, cwd) ||
+    cwd;
 
   const foundPath = cli.config
     ? path.resolve(prefix, cli.config)
     : CONFIG_FILES.map((f) => path.join(prefix, f)).find(fs.existsSync);
-  const loadedConfig = foundPath && await readConfigFile(foundPath);
+  const loadedConfig = foundPath && (await readConfigFile(foundPath));
   const configPath = loadedConfig ? foundPath : '';
   const fileConfig = loadedConfig || {};
 
   const keyFile = path.join(prefix, fileConfig.keyFile || 'secrypt.keys');
-  const revisionFile = fileConfig.revisionFile
-    && path.join(prefix, fileConfig.revisionFile);
+  const revisionFile =
+    fileConfig.revisionFile && path.join(prefix, fileConfig.revisionFile);
   const keys = (await readKeyFile(keyFile)) || fileConfig.keys || {};
 
   if (env.SECRYPT_KEY) {
@@ -469,7 +471,7 @@ async function getFileList(config) {
     if (Object.keys(keys).length === 0) {
       reason = 'secret keys are not provided';
     } else if (Object.keys(config.files).length === 0) {
-      reason = 'files option in config isn\'t set';
+      reason = "files option in config isn't set";
     }
 
     throw new SecryptError(
@@ -567,7 +569,8 @@ async function readRevision(config, { local = false } = {}) {
 async function runHook(hookName, config, ...args) {
   if (typeof config.hooks[hookName] === 'function') {
     await config.hooks[hookName](config, ...args);
-  } if (typeof config.hooks[hookName] === 'string') {
+  }
+  if (typeof config.hooks[hookName] === 'string') {
     let command = config.hooks[hookName];
     for (const [key, value] of Object.entries(config)) {
       command = command.replace(`{${key}}`, value);
@@ -578,15 +581,13 @@ async function runHook(hookName, config, ...args) {
       stdio: 'inherit',
     });
     await new Promise((resolve, reject) => {
-      child
-        .on('error', reject)
-        .on('close', (code) => {
-          if (code) {
-            reject(new Error(`Command "${command}" quit, code: ${code}`));
-          } else {
-            resolve();
-          }
-        });
+      child.on('error', reject).on('close', (code) => {
+        if (code) {
+          reject(new Error(`Command "${command}" quit, code: ${code}`));
+        } else {
+          resolve();
+        }
+      });
     });
   }
 
@@ -649,16 +650,20 @@ async function writeDefaultConfig(prefix, environment) {
     : `'${environment}'`;
 
   const tsPath = path.join(prefix, 'secrypt.config.ts');
-  await fs.promises.writeFile(tsPath, [
-    "import type { SecryptConfigFile } from 'secrypt';",
-    '',
-    'export default {',
-    '  files: {',
-    `    ${key}: [],`,
-    '  },',
-    '} satisfies SecryptConfigFile;',
-    '',
-  ].join('\n'), 'utf8');
+  await fs.promises.writeFile(
+    tsPath,
+    [
+      "import type { SecryptConfigFile } from 'secrypt';",
+      '',
+      'export default {',
+      '  files: {',
+      `    ${key}: [],`,
+      '  },',
+      '} satisfies SecryptConfigFile;',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
 
   return tsPath;
 }

@@ -29,8 +29,9 @@ describe('Revision check', () => {
 
     await revisionDir.write('secrypt.rev.local', '1');
 
-    await expect(runSecrypt(['revision-check', '--code', '1'], options))
-      .rejects.toThrowError('with code 1');
+    await expect(
+      runSecrypt(['revision-check', '--code', '1'], options),
+    ).rejects.toThrowError('with code 1');
   });
 
   it('should decrypt when revision outdated and the flag passed', async () => {

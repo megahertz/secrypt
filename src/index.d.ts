@@ -36,10 +36,9 @@ export interface SecryptConfig {
   resolveEncryptedPathFn: (filePath: string) => string;
 }
 
-export interface SecryptConfigFile
-  extends Partial<
-    Omit<SecryptConfig, 'configPath' | 'files' | 'hooks' | 'messages'>
-  > {
+export interface SecryptConfigFile extends Partial<
+  Omit<SecryptConfig, 'configPath' | 'files' | 'hooks' | 'messages'>
+> {
   files: SecryptConfig['files'];
   hooks?: Partial<SecryptConfig['hooks']>;
   messages?: Partial<SecryptConfig['messages']>;
@@ -57,9 +56,10 @@ export function commandInit(config: SecryptConfig): Promise<void>;
 export function commandKeysRegenerate(config: SecryptConfig): Promise<void>;
 export function commandKeysSet(config: SecryptConfig): Promise<void>;
 export function commandRevisionCheck(config: SecryptConfig): Promise<void>;
-export function createDecipher(
-  options: { filePath: string; key: string }
-): Promise<{
+export function createDecipher(options: {
+  filePath: string;
+  key: string;
+}): Promise<{
   decipher: Decipher;
   encryptedStream: Readable;
   header: Buffer;
@@ -77,7 +77,7 @@ export function readKey(content: string): Record<string, string>;
 export function readKeyFile(filePath: string): Promise<Record<string, string>>;
 export function readRevision(
   config: SecryptConfig,
-  options?: { local?: boolean }
+  options?: { local?: boolean },
 ): Promise<number>;
 export function writeKeyFile(
   filePath: string,
@@ -86,5 +86,5 @@ export function writeKeyFile(
 export function writeRevision(
   config: SecryptConfig,
   revision: number,
-  options?: { local?: boolean; primary?: boolean }
+  options?: { local?: boolean; primary?: boolean },
 ): Promise<void>;

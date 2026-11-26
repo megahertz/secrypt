@@ -6,7 +6,5 @@
     "skipLibCheck": false,
     "strict": true
   },
-  "include": [
-    "./src/index.d.ts"
-  ]
+  "include": ["./src/index.d.ts"]
 }

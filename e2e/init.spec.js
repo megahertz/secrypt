@@ -10,16 +10,18 @@ describe('Init', () => {
   it('should create a TypeScript config and a random secret', async () => {
     await runSecrypt(['init'], emptyDir.path);
 
-    expect(await emptyDir.read('secrypt.config.ts')).toBe([
-      "import type { SecryptConfigFile } from 'secrypt';",
-      '',
-      'export default {',
-      '  files: {',
-      '    dev: [],',
-      '  },',
-      '} satisfies SecryptConfigFile;',
-      '',
-    ].join('\n'));
+    expect(await emptyDir.read('secrypt.config.ts')).toBe(
+      [
+        "import type { SecryptConfigFile } from 'secrypt';",
+        '',
+        'export default {',
+        '  files: {',
+        '    dev: [],',
+        '  },',
+        '} satisfies SecryptConfigFile;',
+        '',
+      ].join('\n'),
+    );
 
     expect(await emptyDir.readLines('secrypt.keys')).toEqual([
       expect.stringMatching(/^dev: \w+$/),

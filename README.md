@@ -1,17 +1,18 @@
 # secrypt
+
 [![Tests](https://github.com/megahertz/secrypt/workflows/Tests/badge.svg)](https://github.com/megahertz/secrypt/actions?query=workflow%3ATests)
 [![npm version](https://img.shields.io/npm/v/secrypt?color=brightgreen)](https://www.npmjs.com/package/secrypt)
 
-Secrypt is a tiny tool for keeping repository secrets encrypted. 
-It is designed to be fast, easy to use and highly secure.
+Secrypt is a tiny tool for keeping repository secrets encrypted. It is designed
+to be fast, easy to use and highly secure.
 
 Key features:
 
 - Encrypted data is saved close to the original file with `.enc` extension.
-- AES-256-CBC is used for encryption and PBKDF2 SHA-512 to derive the encryption 
+- AES-256-CBC is used for encryption and PBKDF2 SHA-512 to derive the encryption
   key
 - Pretty small, a bit less than 400 lines of code. So it can be analyzed easily.
-- It can be used as a standalone 
+- It can be used as a standalone
   [script](https://raw.githubusercontent.com/megahertz/secrypt/master/src/index.js)
   . It's helpful when you don't trust a third-party package to manage your
   secrets.
@@ -44,6 +45,7 @@ git commit -m 'chore: Add encrypted secrets'
 ### Explanation
 
 1. Run `secrypt init` command that creates two files:
+
 - default `secrypt.config.ts` config
 - a random key for the dev (default) environment in the `secrypt.keys` file.
 
@@ -96,7 +98,7 @@ Environment variables:
 
 A config can be stored in `secrypt.config.{ts,mts,cts,mjs,cjs,js,json}` or in
 the `secrypt` section of `package.json`. Also, you can specify a path to the
-config using `--config` command line option. Simple options like `keyFile` or 
+config using `--config` command line option. Simple options like `keyFile` or
 `revisionFile` can be passed as command line options.
 
 ```json
@@ -126,9 +128,9 @@ export default {
 - `files: Record<string, string[]>` - a list of files to encrypt/decrypt
 - `keyFile: string` - a path to a file with secret keys. By default, it is
   `secrypt.keys`.
-- `keys: Record<string, string>` - a secret keys to use for 
-  encryption/decryption. Not recommended to use in the config file.
-  Use `SECRYPT_KEY` environment variable instead.
+- `keys: Record<string, string>` - a secret keys to use for
+  encryption/decryption. Not recommended to use in the config file. Use
+  `SECRYPT_KEY` environment variable instead.
 - `revisionFile: string` - a path to a file with a revision number. By default,
   it is disabled. When it's defined, this file will be updated with the current
   revision number after encryption. Next, `secrypt revision-check` checks
@@ -137,19 +139,23 @@ export default {
   By default, it is the current working directory.
 
 ### Override default behavior
+
 - `decryptFn: (file: SecryptFile) => Promise<void>` - it could be used to
   decrypt a file in a custom way.
 
   Example:
+
   ```js
   async function decryptFn({ decrypted, encryped, key }) {
     await mycryptlib.decrypt(encryped.full, decrypted.full, key);
   }
   ```
+
 - `encryptFn: (file: SecryptFile) => Promise<void>` - it could be used to
   encrypt a file in a custom way.
 
   Example:
+
   ```js
   async function encryptFn({ decrypted, encryped, key }) {
     await mycryptlib.encrypt(decrypted.full, encryped.full, key);
@@ -160,6 +166,7 @@ export default {
   list of files which should be encrypted.
 
   Example:
+
   ```js
   async function getFileListFn(config) {
     const env = config.environment === 'all' ? 'dev' : config.environment;
@@ -176,6 +183,7 @@ export default {
   resolve a path to an encrypted file. By default, it adds `.enc` extension.
 
   Example:
+
   ```js
   function resolveEncryptedPathFn(filePath) {
     return filePath + '.enc';

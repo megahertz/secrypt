@@ -154,11 +154,7 @@ describe('Secrypt', () => {
         env2: 'test2',
       });
       const content = await fs.promises.readFile(filePath, 'utf8');
-      expect(content).toEqual([
-        'env1: test1',
-        'env2: test2',
-        '',
-      ].join('\n'));
+      expect(content).toEqual(['env1: test1', 'env2: test2', ''].join('\n'));
     });
   });
 });
