@@ -12,10 +12,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, node: latest, test: true, e2e: true, lint: true }
-          - { os: ubuntu-latest, node: 18, test: true, e2e: true, lint: false }
-          - { os: windows-latest, node: latest, test: true, e2e: true, lint: false }
-          - { os: macos-latest, node: latest, test: true, e2e: true, lint: false }
+          - os: ubuntu-latest
+            node: latest
+            test: true
+            e2e: true
+            lint: true
+          - os: ubuntu-latest
+            node: 18
+            test: true
+            e2e: true
+            lint: false
+          - os: windows-latest
+            node: latest
+            test: true
+            e2e: true
+            lint: false
+          - os: macos-latest
+            node: latest
+            test: true
+            e2e: true
+            lint: false
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
