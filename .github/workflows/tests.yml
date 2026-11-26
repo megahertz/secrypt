@@ -7,12 +7,15 @@ env:
 
 jobs:
   main:
+    name: ${{ matrix.os }}, node ${{ matrix.node }}
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-          - os: windows-latest
-          - os: macos-latest
+          - { os: ubuntu-latest, node: latest, test: true, e2e: true, lint: true }
+          - { os: ubuntu-latest, node: 18, test: true, e2e: true, lint: false }
+          - { os: windows-latest, node: latest, test: true, e2e: true, lint: false }
+          - { os: macos-latest, node: latest, test: true, e2e: true, lint: false }
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -23,10 +26,19 @@ jobs:
         run: |
           git config --global core.autocrlf false
           git config --global core.eol lf
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '18.x'
+          node-version: ${{ matrix.node }}
 
       - run: npm install
-      - run: npm run test:full
+
+      - run: npm test
+        if: matrix.test
+
+      - run: npm run test:e2e
+        if: matrix.e2e
+
+      - run: npm run lint
+        if: matrix.lint
