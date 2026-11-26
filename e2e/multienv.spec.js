@@ -1,6 +1,6 @@
 'use strict';
 
-const path = require('path');
+const path = require('node:path');
 const runSecrypt = require('./helpers/runSecrypt');
 const useDir = require('./helpers/useDir');
 

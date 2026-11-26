@@ -217,7 +217,6 @@ async function commandKeysSet(config) {
   }
 
   await fs.promises.writeFile(keyFile, `${keyLines.join('\n')}\n`, 'utf8');
-  // eslint-disable-next-line no-param-reassign
   config.keys = await readKeyFile(keyFile);
   logInfo(`Encryption keys successfully saved to ${keyFile}`);
   await runHook('postKeysSet', config);
@@ -321,7 +320,6 @@ function findUp(fileNames, cwd) {
     .some((fileName) => fs.existsSync(path.join(dirPath, fileName)));
 
   let currentPath = cwd;
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const { root, dir } = path.parse(currentPath);
 
@@ -339,6 +337,7 @@ function findUp(fileNames, cwd) {
 
 async function getConfig({
   args = [],
+  // oxlint-disable-next-line node/no-process-env
   env = process.env,
   cwd = process.cwd(),
 } = {}) {
@@ -482,12 +481,10 @@ async function getFileList(config) {
 }
 
 function logInfo(...args) {
-  // eslint-disable-next-line no-console
   console.info(...args);
 }
 
 function logError(...args) {
-  // eslint-disable-next-line no-console
   console.error(...args);
 }
 
@@ -534,7 +531,7 @@ function readKey(content) {
 async function readKeyFile(keyPath) {
   try {
     return readKey(await fs.promises.readFile(keyPath, 'utf8'));
-  } catch (e) {
+  } catch {
     return undefined;
   }
 }
@@ -569,7 +566,6 @@ async function readRevision(config, { local = false } = {}) {
 
 async function runHook(hookName, config, ...args) {
   if (typeof config.hooks[hookName] === 'function') {
-    // eslint-disable-next-line no-await-in-loop
     await config.hooks[hookName](config, ...args);
   } if (typeof config.hooks[hookName] === 'string') {
     let command = config.hooks[hookName];
@@ -625,7 +621,7 @@ async function wasChanged({ decrypted, encrypted, key }) {
       streamHash(encryptedStream, decipher),
     ]);
     return decryptedHash !== encryptedHash;
-  } catch (e) {
+  } catch {
     return true;
   }
 
