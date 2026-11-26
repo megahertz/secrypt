@@ -39,10 +39,10 @@
   },
   "devDependencies": {
     "@megahertz/oxconfig": "^1.0.3",
-    "@types/node": "^18.19.37",
-    "oxfmt": "^0.79.0",
+    "@types/node": "^18.19.130",
+    "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
-    "typescript": "^5.4.5",
-    "vitest": "^1.6.0"
+    "typescript": "^7.0.2",
+    "vitest": "^2.1.9"
   }
 }

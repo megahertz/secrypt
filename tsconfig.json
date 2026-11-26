@@ -1,10 +1,9 @@
 {
+  "extends": "@megahertz/oxconfig/tsconfig",
   "compilerOptions": {
     "lib": ["esnext"],
-    "noEmit": true,
-    "noImplicitReturns": true,
     "skipLibCheck": false,
-    "strict": true
+    "types": ["node"]
   },
   "include": ["./src/index.d.ts"]
 }

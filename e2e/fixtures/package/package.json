@@ -3,7 +3,9 @@
   "private": true,
   "secrypt": {
     "files": {
-      "dev": [".env.dev"]
+      "dev": [
+        ".env.dev"
+      ]
     },
     "keyFile": ".keys"
   }
