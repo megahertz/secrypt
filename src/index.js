@@ -153,8 +153,7 @@ async function commandInit(config) {
     });
   }
 
-  const newConfigPath = path.join(prefix, 'secrypt.config.json');
-  await writeJson(newConfigPath, { files: { [environment]: [] } });
+  const newConfigPath = await writeDefaultConfig(prefix, environment);
 
   logInfo(
     'Two new files were created:',
@@ -180,7 +179,7 @@ async function commandHelp() {
     '  revision-check [--decrypt if old] [--code process exit code]',
     '',
     'Common options:',
-    '  -c, --config PATH      Config file path (default: secrypt.config.json)',
+    '  -c, --config PATH      Config file path (default: secrypt.config.*)',
     '  -e, --environment ENV  Environment name (default: dev)',
     '  -p, --prefix PATH      Change current working directory',
     '',
@@ -640,6 +639,32 @@ async function wasChanged({ decrypted, encrypted, key }) {
 async function writeKeyFile(keyPath, keys) {
   const lines = Object.entries(keys).map(([k, v]) => `${k}: ${v}`);
   await fs.promises.writeFile(keyPath, lines.join('\n') + '\n', 'utf8');
+}
+
+async function writeDefaultConfig(prefix, environment) {
+  if (!process.features.typescript) {
+    const jsonPath = path.join(prefix, 'secrypt.config.json');
+    await writeJson(jsonPath, { files: { [environment]: [] } });
+    return jsonPath;
+  }
+
+  const key = /^[A-Za-z_$][\w$]*$/.test(environment)
+    ? environment
+    : `'${environment}'`;
+
+  const tsPath = path.join(prefix, 'secrypt.config.ts');
+  await fs.promises.writeFile(tsPath, [
+    "import type { SecryptConfigFile } from 'secrypt';",
+    '',
+    'export default {',
+    '  files: {',
+    `    ${key}: [],`,
+    '  },',
+    '} satisfies SecryptConfigFile;',
+    '',
+  ].join('\n'), 'utf8');
+
+  return tsPath;
 }
 
 async function writeJson(filePath, data) {

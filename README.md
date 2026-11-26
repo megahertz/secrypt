@@ -32,29 +32,29 @@ widely used approach at least in Ruby on Rails and in Fastlane.
 
 ```
 secrypt init
-echo '{ "files": { "dev": ["secrets.json"] } }' > secrypt.config.json
+# add .env.dev to files.dev in secrypt.config.ts
 secrypt encrypt
 
 echo secrypt.keys >> .gitignore
 echo .env.dev >> .gitignore
-git add .gitignore secrypt.config.json .env.dev.enc
+git add .gitignore secrypt.config.ts .env.dev.enc
 git commit -m 'chore: Add encrypted secrets'
 ```
 
 ### Explanation
 
 1. Run `secrypt init` command that creates two files:
-- default `secrypt.config.json` config
+- default `secrypt.config.ts` config
 - a random key for the dev (default) environment in the `secrypt.keys` file.
 
-2. Add your secret file list to the `secrypt.config.json`:
+2. Add your secret file list to the config:
 
-```json
-{
-  "files": {
-    "dev": ["secrets.json"]
-  }
-}
+```ts
+export default {
+  files: {
+    dev: ['secrets.json'],
+  },
+} satisfies SecryptConfigFile;
 ```
 
 3. Run `secrypt encrypt` to encrypt all files from the list.
@@ -80,7 +80,7 @@ Commands:
 
 
 Options:
-  -c, --config PATH      Config file path (default: secrypt.config.json)
+  -c, --config PATH      Config file path (default: secrypt.config.*)
   -e, --environment ENV  Environment name (default: dev)
   -p, --prefix PATH      Change current working directory
 
