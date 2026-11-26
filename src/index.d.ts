@@ -18,6 +18,7 @@ type Hooks =
   | 'successfulInit';
 
 export interface SecryptConfig {
+  configPath: string;
   environment: string;
   files: Record<string, string[]>;
   hooks: Record<Hooks, string | ((config: SecryptConfig) => Promise<void>)>;
@@ -33,6 +34,15 @@ export interface SecryptConfig {
   encryptFn: (file: SecryptFile) => Promise<string>;
   getFileListFn: (config: SecryptConfig) => Promise<SecryptFile[]>;
   resolveEncryptedPathFn: (filePath: string) => string;
+}
+
+export interface SecryptConfigFile
+  extends Partial<
+    Omit<SecryptConfig, 'configPath' | 'files' | 'hooks' | 'messages'>
+  > {
+  files: SecryptConfig['files'];
+  hooks?: Partial<SecryptConfig['hooks']>;
+  messages?: Partial<SecryptConfig['messages']>;
 }
 
 export interface SecryptFile {

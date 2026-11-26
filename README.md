@@ -94,9 +94,9 @@ Environment variables:
 
 ## Configuration
 
-A config can be stored in `secrypt.config.json`, `secrypt.config.js` or in the
-`secrypt` section of `package.json`. Also, you can specify a path to the config
-using `--config` command line option. Simple options like `keyFile` or 
+A config can be stored in `secrypt.config.{ts,mts,cts,mjs,cjs,js,json}` or in
+the `secrypt` section of `package.json`. Also, you can specify a path to the
+config using `--config` command line option. Simple options like `keyFile` or 
 `revisionFile` can be passed as command line options.
 
 ```json
@@ -106,6 +106,18 @@ using `--config` command line option. Simple options like `keyFile` or
     "prod": [".env.prod"]
   }
 }
+```
+
+A TypeScript config requires Node.js 22.18+:
+
+```ts
+// secrypt.config.ts
+import type { SecryptConfigFile } from 'secrypt';
+
+export default {
+  files: { dev: ['.env.dev'] },
+  keyFile: 'secrets/secrypt.keys',
+} satisfies SecryptConfigFile;
 ```
 
 ### Config options

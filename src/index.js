@@ -8,6 +8,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const stream = require('node:stream');
+const { pathToFileURL } = require('node:url');
+
+const CONFIG_FILES = [
+  'secrypt.config.ts',
+  'secrypt.config.mts',
+  'secrypt.config.cts',
+  'secrypt.config.mjs',
+  'secrypt.config.cjs',
+  'secrypt.config.js',
+  'secrypt.config.json',
+  'package.json',
+];
 
 module.exports = {
   commandDecrypt,
@@ -111,20 +123,10 @@ async function commandEncrypt(config) {
 
 async function commandInit(config) {
   const environment = config.environment === 'all' ? 'dev' : config.environment;
-  const { keyFile, keys, messages, prefix } = config;
+  const {
+    configPath, keyFile, keys, messages, prefix,
+  } = config;
   await runHook('preInit', config);
-
-  let configPath = '';
-  if (read(path.join(prefix, 'package.json'))?.secrypt) {
-    configPath = path.join(prefix, 'package.json');
-  }
-
-  for (const ext of ['mjs', 'cjs', 'js', 'json']) {
-    if (!configPath) {
-      const p = path.join(prefix, `secrypt.config.${ext}`);
-      configPath = fs.existsSync(p) ? p : '';
-    }
-  }
 
   if (configPath) {
     logInfo(`Secrypt already initialized with config at ${configPath}`);
@@ -151,12 +153,12 @@ async function commandInit(config) {
     });
   }
 
-  configPath = path.join(prefix, 'secrypt.config.json');
-  await writeJson(configPath, { files: { [environment]: [] } });
+  const newConfigPath = path.join(prefix, 'secrypt.config.json');
+  await writeJson(newConfigPath, { files: { [environment]: [] } });
 
   logInfo(
     'Two new files were created:',
-    `\nConfig: ${configPath}`,
+    `\nConfig: ${newConfigPath}`,
     `\nKey file: ${keyFile}`,
     '\n\nPlease, update the config file with the file list to encrypt/decrypt.',
     'Make sure the key file and your unencrypted files are added to gitignore.',
@@ -310,17 +312,21 @@ async function isRevisionActual(config) {
 }
 
 /**
- * @param {string} fileName
+ * Closest directory that contains any of the files
+ * @param {string[]} fileNames
  * @param {string} [cwd]
  * @return {string}
  */
-function findUp(fileName, cwd) {
+function findUp(fileNames, cwd) {
+  const containsAny = (dirPath) => fileNames
+    .some((fileName) => fs.existsSync(path.join(dirPath, fileName)));
+
   let currentPath = cwd;
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const { root, dir } = path.parse(currentPath);
 
-    if (fs.existsSync(path.join(currentPath, fileName))) {
+    if (containsAny(currentPath)) {
       return currentPath;
     }
 
@@ -361,21 +367,16 @@ async function getConfig({
 
   const prefix = (cli.prefix ? path.resolve(cwd, cli.prefix) : null)
     || (env.SECRYPT_PREFIX ? path.join(cwd, env.SECRYPT_PREFIX) : null)
-    || findUp('secrypt.keys', cwd)
-    || findUp('secrypt.config.mjs', cwd)
-    || findUp('secrypt.config.cjs', cwd)
-    || findUp('secrypt.config.js', cwd)
-    || findUp('secrypt.config.json', cwd)
-    || findUp('package.json', cwd)
+    || findUp(['secrypt.keys'], cwd)
+    || findUp(CONFIG_FILES, cwd)
     || cwd;
 
-  const fileConfig = (cli.config && read(path.resolve(prefix, cli.config)))
-    || read(path.join(prefix, 'secrypt.config.mjs'))
-    || read(path.join(prefix, 'secrypt.config.cjs'))
-    || read(path.join(prefix, 'secrypt.config.js'))
-    || read(path.join(prefix, 'secrypt.config.json'))
-    || read(path.join(prefix, 'package.json'), {}).secrypt
-    || {};
+  const foundPath = cli.config
+    ? path.resolve(prefix, cli.config)
+    : CONFIG_FILES.map((f) => path.join(prefix, f)).find(fs.existsSync);
+  const loadedConfig = foundPath && await readConfigFile(foundPath);
+  const configPath = loadedConfig ? foundPath : '';
+  const fileConfig = loadedConfig || {};
 
   const keyFile = path.join(prefix, fileConfig.keyFile || 'secrypt.keys');
   const revisionFile = fileConfig.revisionFile
@@ -405,6 +406,7 @@ async function getConfig({
     files: {},
     ...fileConfig,
     ...cli,
+    configPath,
     keyFile,
     keys,
     messages: {
@@ -490,12 +492,22 @@ function logError(...args) {
   console.error(...args);
 }
 
-function read(filePath, returnOnFail = undefined) {
+async function readConfigFile(filePath) {
+  if (filePath.endsWith('.json')) {
+    const json = JSON.parse(await fs.promises.readFile(filePath, 'utf8'));
+    return path.basename(filePath) === 'package.json' ? json.secrypt : json;
+  }
+
   try {
-    // eslint-disable-next-line import/no-dynamic-require,global-require
-    return require(filePath);
+    const loaded = await import(pathToFileURL(filePath).href);
+    return loaded.default || loaded;
   } catch (e) {
-    return returnOnFail;
+    if (e.code === 'ERR_UNKNOWN_FILE_EXTENSION') {
+      throw new SecryptError(
+        `Can't load ${filePath}: TypeScript configs require Node.js 22.18+`,
+      );
+    }
+    throw e;
   }
 }
 
