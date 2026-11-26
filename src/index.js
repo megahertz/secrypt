@@ -311,14 +311,15 @@ async function isRevisionActual(config) {
 }
 
 /**
- * Closest directory that contains any of the files
+ * Closest directory that contains any of the files matching the test
  * @param {string[]} fileNames
- * @param {string} [cwd]
+ * @param {string} cwd
+ * @param {(filePath: string) => boolean} [test]
  * @return {string}
  */
-function findUp(fileNames, cwd) {
+function findUp(fileNames, cwd, test = fs.existsSync) {
   const containsAny = (dirPath) =>
-    fileNames.some((fileName) => fs.existsSync(path.join(dirPath, fileName)));
+    fileNames.some((fileName) => test(path.join(dirPath, fileName)));
 
   let currentPath = cwd;
   while (true) {
@@ -333,6 +334,16 @@ function findUp(fileNames, cwd) {
     }
 
     currentPath = dir;
+  }
+}
+
+function hasSecryptField(packageJsonPath) {
+  try {
+    return Boolean(
+      JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')).secrypt,
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -368,7 +379,12 @@ async function getConfig({
     (cli.prefix ? path.resolve(cwd, cli.prefix) : null) ||
     (env.SECRYPT_PREFIX ? path.join(cwd, env.SECRYPT_PREFIX) : null) ||
     findUp(['secrypt.keys'], cwd) ||
-    findUp(CONFIG_FILES, cwd) ||
+    findUp(
+      CONFIG_FILES.filter((f) => f !== 'package.json'),
+      cwd,
+    ) ||
+    findUp(['package.json'], cwd, hasSecryptField) ||
+    findUp(['package.json'], cwd) ||
     cwd;
 
   const foundPath = cli.config

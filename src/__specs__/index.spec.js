@@ -91,6 +91,30 @@ describe('Secrypt', () => {
       });
     });
 
+    it('prefers parent secrypt.config over nested package.json', async () => {
+      const projectPath = path.join(fixtures, 'monorepo-config');
+      const cwd = path.join(projectPath, 'packages/app');
+      const config = await getConfig({ cwd, env: {} });
+
+      expect(config).toMatchObject({
+        configPath: path.join(projectPath, 'secrypt.config.json'),
+        files: { dev: ['.env.dev'] },
+        prefix: projectPath,
+      });
+    });
+
+    it('prefers parent package.json with secrypt field', async () => {
+      const projectPath = path.join(fixtures, 'monorepo-package');
+      const cwd = path.join(projectPath, 'packages/app');
+      const config = await getConfig({ cwd, env: {} });
+
+      expect(config).toMatchObject({
+        configPath: path.join(projectPath, 'package.json'),
+        files: { dev: ['.env.dev'] },
+        prefix: projectPath,
+      });
+    });
+
     it('loads config from custom file', async () => {
       const cwd = path.join(fixtures, 'custom');
       const config = await getConfig({ args: ['-c', 'sc.json'], cwd, env: {} });

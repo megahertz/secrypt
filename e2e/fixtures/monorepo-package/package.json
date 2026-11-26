@@ -1,0 +1,11 @@
+{
+  "name": "monorepo-package",
+  "private": true,
+  "secrypt": {
+    "files": {
+      "dev": [
+        ".env.dev"
+      ]
+    }
+  }
+}
