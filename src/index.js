@@ -24,6 +24,8 @@ const CONFIG_FILES = [
 const FORMAT_VERSION = 2;
 const FORMAT_MAGIC = 'SCRP';
 
+const LEGACY_FORMATS = { 0: '1.1.1' };
+
 module.exports = {
   commandDecrypt,
   commandEncrypt,
@@ -75,8 +77,65 @@ async function main(command, ...args) {
   }
 }
 
+async function checkLegacyFiles(config) {
+  if (config.decryptFn !== decryptFile) {
+    return;
+  }
+
+  const fileList = await config.getFileListFn({
+    ...config,
+    allowEmptyFileList: true,
+  });
+
+  const legacyFiles = [];
+  let version;
+  for (const file of fileList.filter((f) => fs.existsSync(f.encrypted.full))) {
+    const [format] = await readFirstBytes(file.encrypted.full, 1);
+    if (LEGACY_FORMATS[format]) {
+      legacyFiles.push(file);
+      version = LEGACY_FORMATS[format];
+    }
+  }
+
+  if (legacyFiles.length === 0) {
+    return;
+  }
+
+  const currentFiles = fileList.filter((file) => !legacyFiles.includes(file));
+  const oldSecryptMatchesCurrentFile = (rel) =>
+    currentFiles.some((file) => file.decrypted.full.endsWith(rel));
+  const paths = legacyFiles.map(({ decrypted: { full, rel } }) =>
+    oldSecryptMatchesCurrentFile(rel) ? full : rel,
+  );
+
+  const options = {
+    '-e': config.environment === 'all' ? '' : config.environment,
+    '--config': config.config,
+    '--prefix': config.cliPrefix,
+  };
+  const args = [
+    ...paths,
+    ...Object.entries(options)
+      .filter((o) => o[1])
+      .flat(),
+  ]
+    .map((arg) => (/[^\w./\\:~@-]/.test(arg) ? `"${arg}"` : arg))
+    .join(' ');
+
+  const oldVersion = `encrypted with secrypt ${version} or older`;
+  const message =
+    legacyFiles.length === 1
+      ? `${legacyFiles[0].encrypted.rel} was ${oldVersion}. To convert it, run:`
+      : `${legacyFiles.length} files were ${oldVersion}. To convert them, run:`;
+
+  throw new SecryptError(
+    `${message}\n\n  npx secrypt@${version} decrypt ${args} && npx secrypt encrypt ${args}\n`,
+  );
+}
+
 async function commandDecrypt(config) {
   validateConfig(config);
+  await checkLegacyFiles(config);
   await runHook('preDecrypt', config);
   const fileList = await config.getFileListFn(config);
 
@@ -307,6 +366,11 @@ async function decryptFile({ decrypted, encrypted, key }) {
 }
 
 async function encryptFile({ decrypted, encrypted, key }) {
+  if (fs.existsSync(encrypted.full)) {
+    const oldHeader = await readFirstBytes(encrypted.full, 5);
+    validateNotFutureFormat(oldHeader, encrypted.full);
+  }
+
   const salt = crypto.randomBytes(32);
   const iv = crypto.randomBytes(12);
   const cryptoKey = crypto.pbkdf2Sync(key, salt, 100_000, 32, 'sha512');
@@ -332,7 +396,6 @@ async function encryptFile({ decrypted, encrypted, key }) {
   try {
     await stream.promises.pipeline(input, cipher, output);
 
-    // The auth tag is known only after all data is encrypted
     const file = await fs.promises.open(tempPath, 'r+');
     await file.write(cipher.getAuthTag(), 0, 16, 64);
     await file.close();
@@ -462,6 +525,7 @@ async function getConfig({
     files: {},
     ...fileConfig,
     ...cli,
+    cliPrefix: cli.prefix,
     configPath,
     keyFile,
     keys,
@@ -677,11 +741,7 @@ function validateHeader(header, filePath) {
     throw new SecryptError(`${filePath} is not a secrypt file`);
   }
 
-  if (version > FORMAT_VERSION) {
-    throw new SecryptError(
-      `${filePath} was encrypted with a newer version of secrypt. Update secrypt to decrypt it`,
-    );
-  }
+  validateNotFutureFormat(header, filePath);
 
   if (version < FORMAT_VERSION) {
     throw new SecryptError(
@@ -691,6 +751,15 @@ function validateHeader(header, filePath) {
 
   if (header.length < 80) {
     throw new SecryptError(`${filePath} is too short`);
+  }
+}
+
+function validateNotFutureFormat(header, filePath) {
+  const hasMagic = header.toString('latin1', 1, 5) === FORMAT_MAGIC;
+  if (header[0] > FORMAT_VERSION && hasMagic) {
+    throw new SecryptError(
+      `${filePath} was encrypted with a newer version of secrypt. Update secrypt`,
+    );
   }
 }
 

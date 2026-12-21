@@ -112,6 +112,13 @@ describe('File format v2', () => {
     await expect(decrypt()).rejects.toThrow('Update secrypt');
   });
 
+  it('does not overwrite a newer format version', async () => {
+    await encrypt();
+    await setByte(0, 3);
+
+    await expect(encrypt()).rejects.toThrow('Update secrypt');
+  });
+
   function getFile(key) {
     return {
       decrypted: { full: dir.join('secrets.json'), rel: 'secrets.json' },
