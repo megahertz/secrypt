@@ -96,6 +96,11 @@ async function commandEncrypt(config) {
   let encryptedCount = 0;
 
   for (const file of fileList) {
+    if (file.decrypted.exists === false) {
+      logInfo('skip missing', file.decrypted.rel, '(run decrypt first)');
+      continue;
+    }
+
     if (!config.force && !(await wasChanged(file))) {
       await runHook('skipEncrypt', config, file.decrypted);
       logInfo('skip unchanged', file.decrypted.rel);
@@ -271,11 +276,15 @@ async function decryptFile({ decrypted, encrypted, key }) {
     key,
   });
 
-  const output = fs.createWriteStream(decrypted.full);
+  const tempPath = getTempPath(decrypted.full);
+  const output = fs.createWriteStream(tempPath, { mode: 0o600 });
 
   try {
     await stream.promises.pipeline(encryptedStream, decipher, output);
+    await fs.promises.rename(tempPath, decrypted.full);
   } catch (e) {
+    await fs.promises.rm(tempPath, { force: true });
+
     if (e?.code === 'ERR_OSSL_BAD_DECRYPT') {
       throw new Error(
         `Wrong key. Can't decrypt ${encrypted.rel}. ${e.message}`,
@@ -293,15 +302,20 @@ async function encryptFile({ decrypted, encrypted, key }) {
   const cipher = crypto.createCipheriv('aes-256-cbc', cryptoKey, iv);
 
   const input = fs.createReadStream(decrypted.full);
-  const output = fs.createWriteStream(encrypted.full);
+  const tempPath = getTempPath(encrypted.full);
+  const output = fs.createWriteStream(tempPath);
 
   // 0-1: format version, 1-16: reserved, 16-48: salt, 48-64: iv
   const header = Buffer.concat([Buffer.alloc(1), Buffer.alloc(15), salt, iv]);
-  await new Promise((resolve, reject) => {
-    output.write(header, (e) => (e ? reject(e) : resolve()));
-  });
+  output.write(header);
 
-  await stream.promises.pipeline(input, cipher, output);
+  try {
+    await stream.promises.pipeline(input, cipher, output);
+    await fs.promises.rename(tempPath, encrypted.full);
+  } catch (e) {
+    await fs.promises.rm(tempPath, { force: true });
+    throw e;
+  }
 }
 
 async function isRevisionActual(config) {
@@ -496,6 +510,10 @@ async function getFileList(config) {
   }
 
   return list;
+}
+
+function getTempPath(filePath) {
+  return `${filePath}.${crypto.randomBytes(8).toString('hex')}.tmp`;
 }
 
 function logInfo(...args) {
