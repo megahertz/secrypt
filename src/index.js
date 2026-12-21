@@ -255,7 +255,7 @@ async function commandHelp() {
       '',
       'Environment variables:',
       '  SECRYPT_KEY        Set the key for the current env',
-      '  SECRYPT_KEY_{ENV}  Set the key for the specified env (uppercased)',
+      '  SECRYPT_KEY_{ENV}  Set the key for the specified env (US_EAST for us-east)',
       '  SECRYPT_KEYS       Set the keys, the same format as in secrypt.keys',
       '  SECRYPT_PREFIX     Set working directory path',
       '  NODE_ENV           Set the current env name',
@@ -545,11 +545,8 @@ async function getConfig({
   }
 
   envNames.forEach((key) => {
-    const name = key.toUpperCase();
-    const envSecret =
-      env[`SECRYPT_KEY_${name}`] ||
-      env[`SECRYPT_KEY_${name.replace(/\W/g, '_')}`];
-    keys[key] = envSecret || keys[key];
+    const name = key.toUpperCase().replace(/\W/g, '_');
+    keys[key] = env[`SECRYPT_KEY_${name}`] || keys[key];
   });
 
   return {

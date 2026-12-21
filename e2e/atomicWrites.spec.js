@@ -9,7 +9,7 @@ describe('Atomic writes', () => {
   const dir = useDir(path.join(__dirname, 'fixtures/advanced'));
 
   beforeEach(async () => {
-    await runSecrypt(['encrypt'], { cwd: dir.path });
+    await runSecrypt(['encrypt', '-e', 'dev'], { cwd: dir.path });
   });
 
   it('keeps existing plaintext when decryption fails', async () => {
@@ -22,7 +22,7 @@ describe('Atomic writes', () => {
   });
 
   it('leaves no temp files after a failed decrypt', async () => {
-    await truncateFile('.env.prod.enc');
+    await truncateFile('.env.dev.enc');
     const filesBefore = await dir.readDir();
 
     await expect(decrypt()).rejects.toThrow('exited with code 1');
@@ -42,7 +42,7 @@ describe('Atomic writes', () => {
     const before = await fs.promises.readFile(dir.join('.env.dev.enc'));
     await dir.rm('.env.dev');
 
-    await runSecrypt(['encrypt'], { cwd: dir.path });
+    await runSecrypt(['encrypt', '-e', 'dev'], { cwd: dir.path });
 
     const after = await fs.promises.readFile(dir.join('.env.dev.enc'));
     expect(after.equals(before)).toBe(true);
@@ -51,9 +51,9 @@ describe('Atomic writes', () => {
   it('prints a skip message when plaintext is missing', async () => {
     await dir.rm('.env.dev');
 
-    expect(await runSecrypt(['encrypt'], { cwd: dir.path })).toContain(
-      'skip missing .env.dev (run decrypt first)',
-    );
+    expect(
+      await runSecrypt(['encrypt', '-e', 'dev'], { cwd: dir.path }),
+    ).toContain('skip missing .env.dev (run decrypt first)');
   });
 
   it('replaces a symlinked plaintext instead of writing through it', async () => {
@@ -68,7 +68,7 @@ describe('Atomic writes', () => {
   });
 
   function decrypt(...files) {
-    return runSecrypt(['decrypt', ...files], { cwd: dir.path });
+    return runSecrypt(['decrypt', '-e', 'dev', ...files], { cwd: dir.path });
   }
 
   async function truncateFile(filePath) {
