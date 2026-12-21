@@ -21,6 +21,9 @@ const CONFIG_FILES = [
   'package.json',
 ];
 
+const FORMAT_VERSION = 2;
+const FORMAT_MAGIC = 'SCRP';
+
 module.exports = {
   commandDecrypt,
   commandEncrypt,
@@ -253,12 +256,17 @@ async function commandRevisionCheck(config) {
 }
 
 async function createDecipher({ filePath, key }) {
-  const header = await readFirstBytes(filePath, 64);
+  const header = await readFirstBytes(filePath, 80);
+  validateHeader(header, filePath);
+
   const salt = header.subarray(16, 48);
-  const iv = header.subarray(48, 64);
+  const iv = header.subarray(48, 60);
   const cryptoKey = crypto.pbkdf2Sync(key, salt, 100_000, 32, 'sha512');
 
-  const decipher = crypto.createDecipheriv('aes-256-cbc', cryptoKey, iv);
+  const decipher = crypto.createDecipheriv('AES-256-GCM', cryptoKey, iv);
+  decipher.setAAD(header.subarray(0, 64));
+  decipher.setAuthTag(header.subarray(64, 80));
+
   const encryptedStream = fs.createReadStream(filePath, {
     start: header.length,
   });
@@ -285,9 +293,12 @@ async function decryptFile({ decrypted, encrypted, key }) {
   } catch (e) {
     await fs.promises.rm(tempPath, { force: true });
 
-    if (e?.code === 'ERR_OSSL_BAD_DECRYPT') {
-      throw new Error(
-        `Wrong key. Can't decrypt ${encrypted.rel}. ${e.message}`,
+    if (
+      e?.code === 'ERR_OSSL_BAD_DECRYPT' || // OpenSSL 4
+      e?.message?.includes('unable to authenticate data') // OpenSSL 3 and older
+    ) {
+      throw new SecryptError(
+        `Can't decrypt ${encrypted.rel}: wrong key or the file is corrupted`,
       );
     }
 
@@ -297,20 +308,35 @@ async function decryptFile({ decrypted, encrypted, key }) {
 
 async function encryptFile({ decrypted, encrypted, key }) {
   const salt = crypto.randomBytes(32);
-  const iv = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
   const cryptoKey = crypto.pbkdf2Sync(key, salt, 100_000, 32, 'sha512');
-  const cipher = crypto.createCipheriv('aes-256-cbc', cryptoKey, iv);
+
+  const header = Buffer.concat([
+    Buffer.from([FORMAT_VERSION]), // 0-1: format version
+    Buffer.from(FORMAT_MAGIC), // 1-5: magic
+    Buffer.alloc(11), // 5-16: reserved
+    salt, // 16-48: salt
+    iv, // 48-60: iv
+    Buffer.alloc(4), // 60-64: reserved
+  ]);
+
+  const cipher = crypto.createCipheriv('aes-256-gcm', cryptoKey, iv);
+  cipher.setAAD(header);
 
   const input = fs.createReadStream(decrypted.full);
   const tempPath = getTempPath(encrypted.full);
   const output = fs.createWriteStream(tempPath);
-
-  // 0-1: format version, 1-16: reserved, 16-48: salt, 48-64: iv
-  const header = Buffer.concat([Buffer.alloc(1), Buffer.alloc(15), salt, iv]);
   output.write(header);
+  output.write(Buffer.alloc(16)); // 64-80: auth tag, set below
 
   try {
     await stream.promises.pipeline(input, cipher, output);
+
+    // The auth tag is known only after all data is encrypted
+    const file = await fs.promises.open(tempPath, 'r+');
+    await file.write(cipher.getAuthTag(), 0, 16, 64);
+    await file.close();
+
     await fs.promises.rename(tempPath, encrypted.full);
   } catch (e) {
     await fs.promises.rm(tempPath, { force: true });
@@ -641,6 +667,30 @@ function validateConfig(config) {
 
   if (Object.keys(config.keys) < 1) {
     throw new SecryptError('Key is required');
+  }
+}
+
+function validateHeader(header, filePath) {
+  const version = header[0];
+
+  if (version > 0 && header.toString('latin1', 1, 5) !== FORMAT_MAGIC) {
+    throw new SecryptError(`${filePath} is not a secrypt file`);
+  }
+
+  if (version > FORMAT_VERSION) {
+    throw new SecryptError(
+      `${filePath} was encrypted with a newer version of secrypt. Update secrypt to decrypt it`,
+    );
+  }
+
+  if (version < FORMAT_VERSION) {
+    throw new SecryptError(
+      `${filePath} was encrypted with an older version of secrypt`,
+    );
+  }
+
+  if (header.length < 80) {
+    throw new SecryptError(`${filePath} is too short`);
   }
 }
 

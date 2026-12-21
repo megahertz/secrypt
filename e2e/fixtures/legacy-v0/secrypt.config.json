@@ -1,0 +1,6 @@
+{
+  "files": {
+    "dev": [".env.dev"],
+    "prod": [".env.prod"]
+  }
+}
