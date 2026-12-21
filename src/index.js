@@ -282,13 +282,13 @@ async function commandKeysSet(config) {
 
   logInfo('Paste encryption keys here and press ENTER:');
 
-  const keyLines = (await readText()).filter((l) => l && l.match(/\w+: \w+/));
-  if (keyLines.length < 1) {
+  const keys = readKey((await readText()).join('\n'));
+  if (Object.values(keys).filter(Boolean).length < 1) {
     throw new SecryptError(`No keys provided. Set keys in ${keyFile} manually`);
   }
 
-  await fs.promises.writeFile(keyFile, `${keyLines.join('\n')}\n`, 'utf8');
-  config.keys = await readKeyFile(keyFile);
+  await writeKeyFile(keyFile, keys);
+  config.keys = keys;
   logInfo(`Encryption keys successfully saved to ${keyFile}`);
   await runHook('postKeysSet', config);
 }
@@ -533,16 +533,22 @@ async function getConfig({
     fileConfig.revisionFile && path.join(prefix, fileConfig.revisionFile);
   const keys = (await readKeyFile(keyFile)) || fileConfig.keys || {};
 
+  const envNames = Object.keys(fileConfig.files || {});
+
   if (env.SECRYPT_KEY) {
-    keys[environment === 'all' ? 'dev' : environment] = env.SECRYPT_KEY;
+    const defaultEnv = envNames.length === 1 ? envNames[0] : 'dev';
+    keys[environment === 'all' ? defaultEnv : environment] = env.SECRYPT_KEY;
   }
 
   if (env.SECRYPT_KEYS?.length > 3) {
     Object.assign(keys, readKey(env.SECRYPT_KEYS));
   }
 
-  Object.keys(fileConfig.files || {}).forEach((key) => {
-    const envSecret = env[`SECRYPT_KEY_${key.toUpperCase()}`];
+  envNames.forEach((key) => {
+    const name = key.toUpperCase();
+    const envSecret =
+      env[`SECRYPT_KEY_${name}`] ||
+      env[`SECRYPT_KEY_${name.replace(/\W/g, '_')}`];
     keys[key] = envSecret || keys[key];
   });
 
@@ -676,10 +682,23 @@ async function readFirstBytes(filePath, size) {
 function readKey(content) {
   const result = {};
 
-  const lines = content.split('\n').filter((line) => line.match(/^\w/i));
-  for (const line of lines) {
-    const [key, ...parts] = line.split(':').map((s) => s.trim());
-    result[key] = parts.join(':');
+  for (const [i, line] of content.split('\n').entries()) {
+    if (!line.match(/^\w/i)) {
+      continue;
+    }
+
+    const [key, ...parts] = line.split(':');
+    const env = key.trim();
+    if (parts.length === 0) {
+      throw new SecryptError(
+        `Invalid keys: line ${i + 1} should look like "environment: key"`,
+      );
+    }
+    if (Object.keys(result).includes(env)) {
+      throw new SecryptError(`Invalid keys: ${env} is set more than once`);
+    }
+
+    result[env] = parts.join(':').trim();
   }
 
   return result;
@@ -688,8 +707,12 @@ function readKey(content) {
 async function readKeyFile(keyPath) {
   try {
     return readKey(await fs.promises.readFile(keyPath, 'utf8'));
-  } catch {
-    return undefined;
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      return undefined;
+    }
+
+    throw e;
   }
 }
 

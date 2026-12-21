@@ -2,7 +2,13 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { getConfig, getFileList, readKeyFile, writeKeyFile } = require('..');
+const {
+  getConfig,
+  getFileList,
+  readKey,
+  readKeyFile,
+  writeKeyFile,
+} = require('..');
 const useDir = require('../../e2e/helpers/useDir');
 
 const fixtures = path.join(__dirname, '../../e2e/fixtures');
@@ -63,6 +69,13 @@ describe('Secrypt', () => {
           prod: 'test',
         },
       });
+    });
+
+    it('uses SECRYPT_KEY for dev when there are several envs', async () => {
+      const cwd = path.join(fixtures, 'advanced');
+      const config = await getConfig({ cwd, env: { SECRYPT_KEY: 'test' } });
+
+      expect(config.keys).toEqual({ dev: 'test', prod: 'prodtest' });
     });
 
     it('loads js config from the parent dir', async () => {
@@ -158,7 +171,49 @@ describe('Secrypt', () => {
     });
   });
 
+  describe(readKey.name, () => {
+    it('should keep colons and spaces inside a key', () => {
+      expect(readKey('dev: a: b')).toEqual({ dev: 'a: b' });
+    });
+
+    it('should read a key without a space after the colon', () => {
+      expect(readKey('dev:abc')).toEqual({ dev: 'abc' });
+    });
+
+    it('should support Windows line endings', () => {
+      expect(readKey('dev: a\r\nprod: b\r\n')).toEqual({ dev: 'a', prod: 'b' });
+    });
+
+    it('should ignore comments', () => {
+      expect(readKey('# comment\ndev: a')).toEqual({ dev: 'a' });
+    });
+
+    it('should show a line number when a line is invalid', () => {
+      expect(() => readKey('dev: a\nsecret')).toThrow(
+        'line 2 should look like',
+      );
+    });
+
+    it('should not show the content of an invalid line', () => {
+      expect(() => readKey('secret')).not.toThrow('secret');
+    });
+
+    it('should reject a duplicated environment', () => {
+      expect(() => readKey('dev: a\ndev: b')).toThrow(
+        'dev is set more than once',
+      );
+    });
+  });
+
   describe(readKeyFile.name, () => {
+    it('should return undefined when the file does not exist', async () => {
+      expect(await readKeyFile(path.join(fixtures, 'missing'))).toBe(undefined);
+    });
+
+    it('should throw when the file cannot be read', async () => {
+      await expect(readKeyFile(fixtures)).rejects.toThrow('EISDIR');
+    });
+
     it('should parse a key file', async () => {
       const keyPath = path.join(fixtures, 'advanced/secrypt.keys');
       const file = await readKeyFile(keyPath);

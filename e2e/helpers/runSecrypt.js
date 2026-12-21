@@ -21,6 +21,8 @@ async function runSecrypt(args, options) {
     },
   );
 
+  child.stdin.end(options?.input);
+
   const output = [];
   child.stdout.on('data', (data) => output.push(data));
   child.stderr.on('data', (data) => output.push(data));
