@@ -280,7 +280,7 @@ async function commandKeysSet(config) {
   await runHook('preKeysSet', config);
   const { keyFile } = config;
 
-  logInfo('Paste encryption keys here and press ENTER:');
+  logInfo('Paste encryption keys here (hidden) and press ENTER twice:');
 
   const keys = readKey((await readText()).join('\n'));
   if (Object.values(keys).filter(Boolean).length < 1) {
@@ -720,7 +720,7 @@ async function readText() {
   const lines = [];
   const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout,
+    terminal: process.stdin.isTTY,
   });
 
   return new Promise((resolve) => {
@@ -858,7 +858,9 @@ async function wasChanged({ decrypted, encrypted, key }) {
 
 async function writeKeyFile(keyPath, keys) {
   const lines = Object.entries(keys).map(([k, v]) => `${k}: ${v}`);
-  await fs.promises.writeFile(keyPath, lines.join('\n') + '\n', 'utf8');
+  await fs.promises.writeFile(keyPath, lines.join('\n') + '\n', {
+    mode: 0o600,
+  });
 }
 
 async function writeDefaultConfig(prefix, environment) {
