@@ -8,7 +8,10 @@ describe('Hooks', () => {
   const hooksDir = useDir(path.join(__dirname, 'fixtures/hooks'));
 
   it('should run different hooks', async () => {
-    const options = { cwd: hooksDir.path, env: { SECRYPT_KEY: 'test' } };
+    const options = {
+      cwd: hooksDir.path,
+      env: { SECRYPT_KEY: 'a-long-enough-test-key' },
+    };
 
     const encryptOutput = await runSecrypt(['encrypt'], options);
     expect(encryptOutput).toEqual([

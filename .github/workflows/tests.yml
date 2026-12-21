@@ -18,7 +18,7 @@ jobs:
             e2e: true
             lint: true
           - os: ubuntu-latest
-            node: 18
+            node: 24
             test: true
             e2e: true
             lint: false

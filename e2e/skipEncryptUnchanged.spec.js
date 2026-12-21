@@ -8,7 +8,10 @@ describe('Skip encrypt files when they are unchanged', () => {
   const simpleDir = useDir(path.join(__dirname, 'fixtures/simple'));
 
   it('should encrypt files only once', async () => {
-    const options = { cwd: simpleDir.path, env: { SECRYPT_KEY: 'test' } };
+    const options = {
+      cwd: simpleDir.path,
+      env: { SECRYPT_KEY: 'a-long-enough-test-key' },
+    };
 
     // The first time, an encrypted file doesn't exist
     expect(await runSecrypt(['encrypt'], options)).toEqual([

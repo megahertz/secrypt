@@ -6,5 +6,6 @@
 module.exports = {
   test: {
     globals: true,
+    testTimeout: 30_000,
   },
 };

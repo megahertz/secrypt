@@ -35,7 +35,7 @@
   "bugs": "https://github.com/megahertz/secrypt/issues",
   "homepage": "https://github.com/megahertz/secrypt#readme",
   "engines": {
-    "node": ">=16.0"
+    "node": ">=24.7"
   },
   "devDependencies": {
     "@megahertz/oxconfig": "^1.0.3",

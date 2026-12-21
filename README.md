@@ -27,6 +27,8 @@ widely used approach at least in Ruby on Rails and in Fastlane.
 
 `npm install -D secrypt`
 
+Node.js 24.7+ is required.
+
 ## Usage
 
 ### TLDR
@@ -110,7 +112,7 @@ config using `--config` command line option. Simple options like `keyFile` or
 }
 ```
 
-A TypeScript config requires Node.js 22.18+:
+TypeScript is supported as well:
 
 ```ts
 // secrypt.config.ts

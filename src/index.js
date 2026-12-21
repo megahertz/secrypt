@@ -26,6 +26,8 @@ const FORMAT_MAGIC = 'SCRP';
 
 const LEGACY_FORMATS = { 0: '1.1.1' };
 
+const cryptoKeyCache = new Map();
+
 module.exports = {
   commandDecrypt,
   commandEncrypt,
@@ -153,6 +155,7 @@ async function commandDecrypt(config) {
 
 async function commandEncrypt(config) {
   validateConfig(config);
+  warnWeakKeys(config);
   await runHook('preEncrypt', config);
   const fileList = await config.getFileListFn(config);
   let encryptedCount = 0;
@@ -320,7 +323,7 @@ async function createDecipher({ filePath, key }) {
 
   const salt = header.subarray(16, 48);
   const iv = header.subarray(48, 60);
-  const cryptoKey = crypto.pbkdf2Sync(key, salt, 100_000, 32, 'sha512');
+  const { cryptoKey } = await deriveCryptoKey(key, salt);
 
   const decipher = crypto.createDecipheriv('AES-256-GCM', cryptoKey, iv);
   decipher.setAAD(header.subarray(0, 64));
@@ -365,15 +368,43 @@ async function decryptFile({ decrypted, encrypted, key }) {
   }
 }
 
+async function deriveCryptoKey(key, salt) {
+  const cached = cryptoKeyCache.get(key);
+  if (cached && (!salt || cached.salt.equals(salt))) {
+    return cached;
+  }
+
+  if (!crypto.argon2) {
+    throw new SecryptError('secrypt requires Node.js 24.7+');
+  }
+
+  const newSalt = salt || crypto.randomBytes(32);
+  const options = {
+    message: key,
+    nonce: newSalt,
+    memory: 128 * 1024, // KiB
+    passes: 3,
+    parallelism: 4,
+    tagLength: 32,
+  };
+  const cryptoKey = await new Promise((resolve, reject) => {
+    crypto.argon2('argon2id', options, (e, result) =>
+      e ? reject(e) : resolve(result),
+    );
+  });
+
+  cryptoKeyCache.set(key, { salt: newSalt, cryptoKey });
+  return cryptoKeyCache.get(key);
+}
+
 async function encryptFile({ decrypted, encrypted, key }) {
   if (fs.existsSync(encrypted.full)) {
     const oldHeader = await readFirstBytes(encrypted.full, 5);
     validateNotFutureFormat(oldHeader, encrypted.full);
   }
 
-  const salt = crypto.randomBytes(32);
+  const { salt, cryptoKey } = await deriveCryptoKey(key);
   const iv = crypto.randomBytes(12);
-  const cryptoKey = crypto.pbkdf2Sync(key, salt, 100_000, 32, 'sha512');
 
   const header = Buffer.concat([
     Buffer.from([FORMAT_VERSION]), // 0-1: format version
@@ -760,6 +791,22 @@ function validateNotFutureFormat(header, filePath) {
     throw new SecryptError(
       `${filePath} was encrypted with a newer version of secrypt. Update secrypt`,
     );
+  }
+}
+
+function warnWeakKeys({ encryptFn, environment, files, keys }) {
+  if (encryptFn !== encryptFile) {
+    return;
+  }
+
+  const minLength = 22;
+  for (const env of Object.keys(files)) {
+    const isUsed = environment === 'all' || env === environment;
+    if (isUsed && keys[env] && keys[env].length < minLength) {
+      logError(
+        `Weak key for ${env}: it is shorter than ${minLength} characters`,
+      );
+    }
   }
 }
 
