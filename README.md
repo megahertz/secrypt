@@ -9,9 +9,8 @@ to be fast, easy to use and highly secure.
 Key features:
 
 - Encrypted data is saved close to the original file with `.enc` extension.
-- AES-256-CBC is used for encryption and PBKDF2 SHA-512 to derive the encryption
-  key
-- Pretty small, a bit less than 400 lines of code. So it can be analyzed easily.
+- AES-256-GCM is used for encryption and Argon2id to derive the encryption key
+- Pretty small, just a single file. So it can be analyzed easily.
 - It can be used as a standalone
   [script](https://raw.githubusercontent.com/megahertz/secrypt/master/src/index.js)
   . It's helpful when you don't trust a third-party package to manage your
@@ -90,7 +89,7 @@ Options:
 
 Environment variables:
   SECRYPT_KEY        Key for encryption/decryption for the current environment
-  SECRYPT_KEY_{ENV}  Set the key for the specified env (uppercased)
+  SECRYPT_KEY_{ENV}  Set the key for the specified env (US_EAST for us-east)
   SECRYPT_KEYS       Set the keys, the same format as in secrypt.keys
   SECRYPT_PREFIX     Change current working directory
   NODE_ENV           Environment name
