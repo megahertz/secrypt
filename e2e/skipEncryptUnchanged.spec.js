@@ -7,6 +7,42 @@ const useDir = require('./helpers/useDir');
 describe('Skip encrypt files when they are unchanged', () => {
   const simpleDir = useDir(path.join(__dirname, 'fixtures/simple'));
 
+  it('should not overwrite a file encrypted with another key', async () => {
+    const options = { cwd: simpleDir.path };
+    await runSecrypt(['encrypt'], {
+      ...options,
+      env: { SECRYPT_KEY: 'a-long-enough-test-key' },
+    });
+    const encrypted = await simpleDir.read('secrets.json.enc');
+
+    await expect(
+      runSecrypt(['encrypt'], {
+        ...options,
+        env: { SECRYPT_KEY: 'another-long-enough-key' },
+      }),
+    ).rejects.toThrow('wrong key or the file is corrupted');
+
+    expect(await simpleDir.read('secrets.json.enc')).toBe(encrypted);
+  });
+
+  it('should encrypt with another key when forced', async () => {
+    const options = { cwd: simpleDir.path };
+    await runSecrypt(['encrypt'], {
+      ...options,
+      env: { SECRYPT_KEY: 'a-long-enough-test-key' },
+    });
+
+    expect(
+      await runSecrypt(['encrypt', '--force'], {
+        ...options,
+        env: { SECRYPT_KEY: 'another-long-enough-key' },
+      }),
+    ).toEqual([
+      'encrypt secrets.json → secrets.json.enc',
+      '1 file encrypted successfully',
+    ]);
+  });
+
   it('should encrypt files only once', async () => {
     const options = {
       cwd: simpleDir.path,

@@ -359,10 +359,7 @@ async function decryptFile({ decrypted, encrypted, key }) {
   } catch (e) {
     await fs.promises.rm(tempPath, { force: true });
 
-    if (
-      e?.code === 'ERR_OSSL_BAD_DECRYPT' || // OpenSSL 4
-      e?.message?.includes('unable to authenticate data') // OpenSSL 3 and older
-    ) {
+    if (isWrongKeyError(e)) {
       throw new SecryptError(
         `Can't decrypt ${encrypted.rel}: wrong key or the file is corrupted`,
       );
@@ -836,6 +833,13 @@ function warnWeakKeys({ encryptFn, environment, files, keys }) {
   }
 }
 
+function isWrongKeyError(e) {
+  return (
+    e?.code === 'ERR_OSSL_BAD_DECRYPT' || // OpenSSL 4
+    e?.message?.includes('unable to authenticate data') // OpenSSL 3 and older
+  );
+}
+
 async function wasChanged({ decrypted, encrypted, key }) {
   try {
     const { decipher, encryptedStream } = await createDecipher({
@@ -848,7 +852,13 @@ async function wasChanged({ decrypted, encrypted, key }) {
       streamHash(encryptedStream, decipher),
     ]);
     return decryptedHash !== encryptedHash;
-  } catch {
+  } catch (e) {
+    if (isWrongKeyError(e)) {
+      throw new SecryptError(
+        `Can't decrypt ${encrypted.rel}: wrong key or the file is corrupted. Use --force to overwrite it`,
+      );
+    }
+
     return true;
   }
 
