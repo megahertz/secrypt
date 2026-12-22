@@ -5,6 +5,8 @@ const path = require('node:path');
 const runSecrypt = require('./helpers/runSecrypt');
 const useDir = require('./helpers/useDir');
 
+const FULL_PATH_COMMAND = /secrypt@1\.1\.1 decrypt "?(\/|[A-Z]:)/;
+
 describe('Legacy format', () => {
   const dir = useDir(path.join(__dirname, 'fixtures/legacy-v0'));
 
@@ -85,11 +87,19 @@ describe('Legacy format', () => {
     await writeConfig(['.env.dev', 'app/.env.dev']);
     await fs.promises.mkdir(dir.join('app'));
     await dir.write('app/.env.dev', 'new');
-    await encrypt('app/.env.dev');
+    await encrypt(path.join('app', '.env.dev'));
 
-    const root = await fs.promises.realpath(dir.path);
-    await expect(decrypt()).rejects.toThrow(
-      `decrypt ${path.join(root, '.env.dev')} &&`,
+    await expect(decrypt()).rejects.toThrow(FULL_PATH_COMMAND);
+  });
+
+  it('should use a full path when a new file is not selected', async () => {
+    await writeConfig(['.env.dev', 'app/.env.dev']);
+    await fs.promises.mkdir(dir.join('app'));
+    await dir.write('app/.env.dev', 'new');
+    await encrypt(path.join('app', '.env.dev'));
+
+    await expect(decrypt(dir.join('.env.dev'))).rejects.toThrow(
+      FULL_PATH_COMMAND,
     );
   });
 

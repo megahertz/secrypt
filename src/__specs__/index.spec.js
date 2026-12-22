@@ -180,6 +180,10 @@ describe('Secrypt', () => {
       expect(readKey('dev:abc')).toEqual({ dev: 'abc' });
     });
 
+    it('should read an indented key', () => {
+      expect(readKey('  dev: abc')).toEqual({ dev: 'abc' });
+    });
+
     it('should support Windows line endings', () => {
       expect(readKey('dev: a\r\nprod: b\r\n')).toEqual({ dev: 'a', prod: 'b' });
     });

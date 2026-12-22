@@ -37,6 +37,12 @@ describe('Keys', () => {
     expect(await dir.read('secrypt.keys')).toBe('dev: abc\nprod: def\n');
   });
 
+  it('should save keys when the input ends without an empty line', async () => {
+    await runSecrypt(['keys-set'], { cwd: dir.path, input: 'dev: abc\n' });
+
+    expect(await dir.read('secrypt.keys')).toBe('dev: abc\n');
+  });
+
   it('should fail keys-set when no keys provided', async () => {
     await expect(keysSet('')).rejects.toThrow('No keys provided');
   });

@@ -70,8 +70,10 @@ function useDir(dirPath) {
 
   beforeEach(async () => {
     await fs.promises.mkdir(secryptTestDir, { recursive: true });
-    dir.path = await fs.promises.mkdtemp(
-      path.join(secryptTestDir, `${path.basename(dirPath)}-`),
+    dir.path = await fs.promises.realpath(
+      await fs.promises.mkdtemp(
+        path.join(secryptTestDir, `${path.basename(dirPath)}-`),
+      ),
     );
     await fs.promises.cp(dirPath, dir.path, { recursive: true });
   });

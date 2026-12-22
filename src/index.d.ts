@@ -1,4 +1,4 @@
-import type { Decipher } from 'node:crypto';
+import type { DecipherGCM } from 'node:crypto';
 import type { Readable } from 'node:stream';
 
 type Command =
@@ -30,8 +30,8 @@ export interface SecryptConfig {
   prefix: string;
   revisionFile?: string;
 
-  decryptFn: (file: SecryptFile) => Promise<string>;
-  encryptFn: (file: SecryptFile) => Promise<string>;
+  decryptFn: (file: SecryptFile) => Promise<void>;
+  encryptFn: (file: SecryptFile) => Promise<void>;
   getFileListFn: (config: SecryptConfig) => Promise<SecryptFile[]>;
   resolveEncryptedPathFn: (filePath: string) => string;
 }
@@ -45,8 +45,8 @@ export interface SecryptConfigFile extends Partial<
 }
 
 export interface SecryptFile {
-  decrypted: { full: string; rel: string };
-  encrypted: { full: string; rel: string };
+  decrypted: { exists?: boolean; full: string; rel: string };
+  encrypted: { exists?: boolean; full: string; rel: string };
   key: string;
 }
 
@@ -60,12 +60,12 @@ export function createDecipher(options: {
   filePath: string;
   key: string;
 }): Promise<{
-  decipher: Decipher;
+  decipher: DecipherGCM;
   encryptedStream: Readable;
   header: Buffer;
 }>;
-export function decryptFile(file: SecryptFile): Promise<string>;
-export function encryptFile(file: SecryptFile): Promise<string>;
+export function decryptFile(file: SecryptFile): Promise<void>;
+export function encryptFile(file: SecryptFile): Promise<void>;
 export function getConfig(options?: {
   args?: string[];
   env?: Record<string, string>;
@@ -74,7 +74,9 @@ export function getConfig(options?: {
 export function getFileList(config: SecryptConfig): Promise<SecryptFile[]>;
 export function isRevisionActual(config: SecryptConfig): Promise<boolean>;
 export function readKey(content: string): Record<string, string>;
-export function readKeyFile(filePath: string): Promise<Record<string, string>>;
+export function readKeyFile(
+  filePath: string,
+): Promise<Record<string, string> | undefined>;
 export function readRevision(
   config: SecryptConfig,
   options?: { local?: boolean },

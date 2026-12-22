@@ -103,7 +103,11 @@ async function checkLegacyFiles(config) {
     return;
   }
 
-  const currentFiles = fileList.filter((file) => !legacyFiles.includes(file));
+  const legacyPaths = legacyFiles.map((file) => file.decrypted.full);
+  const allFiles = await config.getFileListFn({ ...config, params: [] });
+  const currentFiles = allFiles.filter(
+    (file) => !legacyPaths.includes(file.decrypted.full),
+  );
   const oldSecryptMatchesCurrentFile = (rel) =>
     currentFiles.some((file) => file.decrypted.full.endsWith(rel));
   const paths = legacyFiles.map(({ decrypted: { full, rel } }) =>
@@ -121,7 +125,7 @@ async function checkLegacyFiles(config) {
       .filter((o) => o[1])
       .flat(),
   ]
-    .map((arg) => (/[^\w./\\:~@-]/.test(arg) ? `"${arg}"` : arg))
+    .map((arg) => (/[^\w./:~@-]/.test(arg) ? `"${arg}"` : arg))
     .join(' ');
 
   const oldVersion = `encrypted with secrypt ${version} or older`;
@@ -250,7 +254,7 @@ async function commandHelp() {
       '',
       'Common options:',
       '  -c, --config PATH      Config file path (default: secrypt.config.*)',
-      '  -e, --environment ENV  Environment name (default: dev)',
+      '  -e, --environment ENV  Environment name (default: all)',
       '  -p, --prefix PATH      Change current working directory',
       '',
       'Environment variables:',
@@ -680,7 +684,7 @@ function readKey(content) {
   const result = {};
 
   for (const [i, line] of content.split('\n').entries()) {
-    if (!line.match(/^\w/i)) {
+    if (!line.match(/^\s*\w/)) {
       continue;
     }
 
@@ -721,6 +725,8 @@ async function readText() {
   });
 
   return new Promise((resolve) => {
+    rl.on('SIGINT', () => process.exit());
+    rl.on('close', () => lines.length > 0 && resolve(lines));
     rl.on('line', (line) => {
       lines.push(line.trim());
       if (line.trim() === '') {

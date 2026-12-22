@@ -75,16 +75,16 @@ be passed using `SECRYPT_KEY` environment variable.
 Usage: secrypt COMMAND [options]
 
 Commands:
-  encrypt [...ONLY_THESE_FILES]
+  encrypt [--force] [...ONLY_THESE_FILES]
   decrypt [...ONLY_THESE_FILES]
   init
   keys-regenerate
   keys-set
-
+  revision-check [--decrypt if old] [--code process exit code]
 
 Options:
   -c, --config PATH      Config file path (default: secrypt.config.*)
-  -e, --environment ENV  Environment name (default: dev)
+  -e, --environment ENV  Environment name (default: all)
   -p, --prefix PATH      Change current working directory
 
 Environment variables:
@@ -99,8 +99,7 @@ Environment variables:
 
 A config can be stored in `secrypt.config.{ts,mts,cts,mjs,cjs,js,json}` or in
 the `secrypt` section of `package.json`. Also, you can specify a path to the
-config using `--config` command line option. Simple options like `keyFile` or
-`revisionFile` can be passed as command line options.
+config using `--config` command line option.
 
 ```json
 {
@@ -125,7 +124,7 @@ export default {
 
 ### Config options
 
-- `environment: string` - a name of the environment. By default, it is `dev`.
+- `environment: string` - a name of the environment. By default, it is `all`.
 - `files: Record<string, string[]>` - a list of files to encrypt/decrypt
 - `keyFile: string` - a path to a file with secret keys. By default, it is
   `secrypt.keys`.
@@ -147,8 +146,8 @@ export default {
   Example:
 
   ```js
-  async function decryptFn({ decrypted, encryped, key }) {
-    await mycryptlib.decrypt(encryped.full, decrypted.full, key);
+  async function decryptFn({ decrypted, encrypted, key }) {
+    await mycryptlib.decrypt(encrypted.full, decrypted.full, key);
   }
   ```
 
@@ -158,8 +157,8 @@ export default {
   Example:
 
   ```js
-  async function encryptFn({ decrypted, encryped, key }) {
-    await mycryptlib.encrypt(decrypted.full, encryped.full, key);
+  async function encryptFn({ decrypted, encrypted, key }) {
+    await mycryptlib.encrypt(decrypted.full, encrypted.full, key);
   }
   ```
 
@@ -173,8 +172,8 @@ export default {
     const env = config.environment === 'all' ? 'dev' : config.environment;
     const files = await glob('secrets/*.yml');
     return files.map((rel) => ({
-      decryped: { full: path.resolve(file), rel },
-      encrypted: { full: path.resolve(`${file}.enc`), rel: `${file}.enc` },
+      decrypted: { full: path.resolve(rel), rel },
+      encrypted: { full: path.resolve(`${rel}.enc`), rel: `${rel}.enc` },
       key: config.keys[env],
     }));
   }

@@ -31,7 +31,7 @@ describe('Shared salt', () => {
   });
 
   it('should reuse the salt when a file is added later', async () => {
-    await encrypt('src/secrets.dev.js');
+    await encrypt('secrets.dev.js');
     const salt = await readSalt('src/secrets.dev.js');
 
     await encrypt();
@@ -51,7 +51,7 @@ describe('Shared salt', () => {
 
   it('should decrypt files with the same key and different salts', async () => {
     await encrypt('.env.dev');
-    await encrypt('src/secrets.dev.js');
+    await encrypt('secrets.dev.js');
     await dir.rm('.env.dev');
 
     await runSecrypt(['decrypt', '-e', 'dev'], { cwd: dir.path });
