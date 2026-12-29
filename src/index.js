@@ -135,7 +135,7 @@ async function checkLegacyFiles(config) {
       : `${legacyFiles.length} files were ${oldVersion}. To convert them, run:`;
 
   throw new SecryptError(
-    `${message}\n\n  npx secrypt@${version} decrypt ${args} && npx secrypt encrypt ${args}\n`,
+    `${message}\n\n  npx secrypt@${version} decrypt ${args} && npx secrypt@latest encrypt ${args}\n`,
   );
 }
 

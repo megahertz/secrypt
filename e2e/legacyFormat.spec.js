@@ -28,7 +28,7 @@ describe('Legacy format', () => {
       [
         '.env.dev.enc was encrypted with secrypt 1.1.1 or older. To convert it, run:',
         '',
-        '  npx secrypt@1.1.1 decrypt .env.dev && npx secrypt encrypt .env.dev',
+        '  npx secrypt@1.1.1 decrypt .env.dev && npx secrypt@latest encrypt .env.dev',
         '',
       ].join('\n'),
     );
@@ -39,7 +39,7 @@ describe('Legacy format', () => {
       [
         '2 files were encrypted with secrypt 1.1.1 or older. To convert them, run:',
         '',
-        '  npx secrypt@1.1.1 decrypt .env.dev .env.prod && npx secrypt encrypt .env.dev .env.prod',
+        '  npx secrypt@1.1.1 decrypt .env.dev .env.prod && npx secrypt@latest encrypt .env.dev .env.prod',
         '',
       ].join('\n'),
     );
@@ -49,13 +49,13 @@ describe('Legacy format', () => {
     await encrypt('.env.dev');
 
     await expect(decrypt()).rejects.toThrow(
-      'npx secrypt@1.1.1 decrypt .env.prod && npx secrypt encrypt .env.prod\n',
+      'npx secrypt@1.1.1 decrypt .env.prod && npx secrypt@latest encrypt .env.prod\n',
     );
   });
 
   it('should repeat the environment in the command', async () => {
     await expect(decrypt('-e', 'prod')).rejects.toThrow(
-      'decrypt .env.prod -e prod && npx secrypt encrypt .env.prod -e prod\n',
+      'decrypt .env.prod -e prod && npx secrypt@latest encrypt .env.prod -e prod\n',
     );
   });
 
@@ -66,13 +66,13 @@ describe('Legacy format', () => {
     );
 
     await expect(decrypt('.env.dev', '--config', 'sc.json')).rejects.toThrow(
-      'decrypt .env.dev --config sc.json && npx secrypt encrypt .env.dev --config sc.json\n',
+      'decrypt .env.dev --config sc.json && npx secrypt@latest encrypt .env.dev --config sc.json\n',
     );
   });
 
   it('should repeat the prefix in the command', async () => {
     await expect(decrypt('.env.dev', '--prefix', '.')).rejects.toThrow(
-      'decrypt .env.dev --prefix . && npx secrypt encrypt .env.dev --prefix .\n',
+      'decrypt .env.dev --prefix . && npx secrypt@latest encrypt .env.dev --prefix .\n',
     );
   });
 
